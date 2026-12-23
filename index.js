@@ -1,33 +1,10 @@
-const elasticsearch = require('elasticsearch');
-const client = new elasticsearch.Client({
-   hosts: [ 'http://localhost:9200']
-});
 const express = require( 'express' );
 const app     = express();
-const bodyParser = require('body-parser')
 const path    = require( 'path' );
-var current_book;
+const elastic = require( './elastic' );
 
-client.ping({
-     requestTimeout: 30000,
- }, function(error) {
-     if (error) {
-         console.error('elasticsearch cluster is down!');
-     } else {
-         console.log('Everything is ok');
-     }
- });
-
-app.use(bodyParser.json())
 app.set( 'port', process.env.PORT || 3001 );
 app.use( express.static( path.join( __dirname, 'public' )));
-
-app.use(function(req, res, next) {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header('Access-Control-Allow-Methods', 'PUT, GET, POST, DELETE, OPTIONS');
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
-  next();
-});
 
 app.get('/', function(req, res){
   res.sendFile('template.html', {
@@ -36,47 +13,32 @@ app.get('/', function(req, res){
 })
 
 app.get('/v2', function(req, res){
+  // The page reads the book in its own url (color). It was kept in a global variable here
+  // and returned by /current, so 2 visitors received the book of the other one
   //console.log("i was clicked Billi")
-  current_book = req.query.color
-  console.log(current_book)
   res.sendFile('template2.html', {
      root: path.join( __dirname, 'views' )
    });
 })
 
-app.get('/current', function(req, res){
-  console.log(current_book)
-  console.log("displaying the new boook")
-  res.send(current_book)
-})
-
 app.get('/search', function (req, res){
-  let body = {
-    size: 200,
-    from: 0,
-    query: {
-      match: {
-          text: {
-               "query" : req.query['q']
-
-           }
-      }
-    }
+  // ?q[a]=b gives an object and not a text, Elasticsearch must only receive a text
+  if (typeof req.query['q'] !== 'string' || req.query['q'].trim() === '') {
+    return res.send([]);
   }
-
-  client.search({index:'book5',  body:body, type:'book5s_list'})
+  elastic.search(req.query['q'])
   .then(results => {
-    console.log(results.hits.hits)
-    res.send(results.hits.hits);
-
+    res.send(results);
   })
   .catch(err=>{
+    // 502 so the page can tell a problem from a search without result
     console.log(err)
-    res.send([]);
+    res.status(502).send([]);
   });
 
 })
 
-app .listen( app.get( 'port' ), function(){
-  console.log( 'Express server listening on port ' + app.get( 'port' ));
+const server = app.listen( app.get( 'port' ), function(){
+  console.log( 'Express server listening on port ' + server.address().port );
 } );
+module.exports = server;

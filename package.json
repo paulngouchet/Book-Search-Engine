@@ -4,7 +4,9 @@
   "description": "build a search engine using elastic search and node",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "import": "node data.js",
+    "test": "node --test tests/*.js"
   },
   "keywords": [
     "node.js",
@@ -14,8 +16,9 @@
   "author": "ogundipe samuel",
   "license": "ISC",
   "dependencies": {
-    "body-parser": "^1.18.2",
-    "elasticsearch": "^13.3.1",
-    "express": "^4.16.0"
+    "express": "^4.22.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
