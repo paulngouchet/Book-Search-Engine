@@ -1,3 +1,5 @@
+<!-- Home page of the search engine, given by index.js on / -->
+<!-- Vue and axios are loaded from a CDN at the bottom, the page is one Vue app -->
 <i>booksearch is a participant in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com.</i>
 <link rel="stylesheet" type="text/css" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
 
@@ -19,6 +21,7 @@
         </div>
     </div>
     <div class="row">
+        <!-- One card for each book found -->
         <div class="col-md-3" v-for="result in results">
 
 
@@ -31,6 +34,7 @@
               <div class="panel panel-shadow">
 
                   <div class="panel-body">
+                    <!-- Opens the page of this book, the button only shows the first 450 characters -->
                     <button @click="openBook(result._source.text)" class = "c1">
                       <p>{{ result._source.text.slice(0, 450)}}...</p>
                       </button>
@@ -46,18 +50,21 @@
         </div>
     </div>
 </div>
+<!-- No version in the 2 urls, the CDN gives the latest one. Vue 3 does not have new Vue() -->
 <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vue"></script>
 
 <script>
     var app = new Vue({
         el: '#app',
+        // results is the list of Elasticsearch hits, query is linked to the search box
         data: {
             message: 'Hello Vue!',
             results: [],
             query: ''
         },
         methods: {
+            // Ask the server for the books, fixed address of the DigitalOcean server
             search: function() {
                 axios.get("http://157.230.159.18:3001/search?q=" + this.query)
                     .then(response => {
@@ -66,6 +73,7 @@
                     })
             },
 
+        // The whole text goes in the url and is not encoded, so it is cut at the first & or #
         openBook: function (description) {
 
           var url = "http://157.230.159.18:3001/v2?color=" + description
@@ -78,6 +86,7 @@
 
 
         },
+        // Search again at each letter typed
         watch: {
             query: function(){
               this.search();
