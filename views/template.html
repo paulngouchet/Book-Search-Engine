@@ -1,5 +1,6 @@
 <i>booksearch is a participant in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com.</i>
-<link rel="stylesheet" type="text/css" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+<link rel="stylesheet" type="text/css" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css"
+  integrity="sha384-HSMxcRTRxnN+Bdg0JdbxYKrThecOKuH5zCYotlSAcp1+c8xmyTe9GYg1l9a69psu" crossorigin="anonymous">
 
 <div class="container" id="app">
     <div class="row">
@@ -9,7 +10,7 @@
     </div>
     <div class="row">
         <div class="col-md-4 col-md-offset-3">
-            <form action="" class="search-form">
+            <form action="" class="search-form" @submit.prevent>
                 <div class="form-group has-feedback">
                     <label for="search" class="sr-only">Search</label>
                     <input type="text" class="form-control" name="search" id="search" placeholder="search" v-model="query" >
@@ -46,29 +47,33 @@
         </div>
     </div>
 </div>
-<script src="https://unpkg.com/axios/dist/axios.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vue"></script>
+<!-- Fixed version, and the browser refuses the file when it is changed -->
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.48/dist/vue.global.prod.js" integrity="sha384-MEKlxmyEkre22xYo0/89HAPNUXQBZzPuW+vG+2gDdv9wGGt0pIVOINMTvMcZBCuy" crossorigin="anonymous"></script>
 
 <script>
-    var app = new Vue({
-        el: '#app',
-        data: {
+    var app = Vue.createApp({
+        data: () => ({
             message: 'Hello Vue!',
             results: [],
             query: ''
-        },
+        }),
         methods: {
             search: function() {
-                axios.get("http://157.230.159.18:3001/search?q=" + this.query)
-                    .then(response => {
-                        this.results = response.data;
+                // params encodes the text, a & or # was cutting the search
+                var query = this.query
+                fetch("/search?" + new URLSearchParams({ q: query }))
+                    .then(response => response.json())
+                    .then(books => {
+                        // The user typed something else since, this answer is too old
+                        if (query !== this.query) return
+                        this.results = books;
 
                     })
             },
 
         openBook: function (description) {
 
-          var url = "http://157.230.159.18:3001/v2?color=" + description
+          var url = "/v2?color=" + encodeURIComponent(description)
 
          window.location.href = url
 
@@ -84,7 +89,7 @@
             }
         }
 
-    })
+    }).mount('#app')
 </script>
 <style>
 

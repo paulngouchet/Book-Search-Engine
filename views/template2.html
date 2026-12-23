@@ -1,9 +1,10 @@
-<link rel="stylesheet" type="text/css" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+<link rel="stylesheet" type="text/css" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css"
+  integrity="sha384-HSMxcRTRxnN+Bdg0JdbxYKrThecOKuH5zCYotlSAcp1+c8xmyTe9GYg1l9a69psu" crossorigin="anonymous">
 <i>booksearch is a participant in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com.</i>
 <div class="container" id="app">
     <div class="row">
       <button @click="home()" class = "c1">
-            <img src="http://157.230.159.18:3001/images/back.png" style="background-color:transparent;">
+            <img src="/images/back.png" style="background-color:transparent;">
       </button>
 
         <iframe style="width:120px;height:240px;" marginwidth="0" marginheight="0" scrolling="no" frameborder="0" src="//ws-na.amazon-adsystem.com/widgets/q?ServiceVersion=20070822&OneJS=1&Operation=GetAdHtml&MarketPlace=US&source=ac&ref=qf_sp_asin_til&ad_type=product_link&tracking_id=paulngouchet-20&marketplace=amazon&region=US&placement=0307465357&asins=0307465357&linkId=46fee1454bb9e23be5a60ba104d89573&show_border=false&link_opens_in_new_window=false&price_color=333333&title_color=0066c0&bg_color=ffffff">
@@ -20,7 +21,8 @@
     </div>
 
     <div class="row">
-      <div class="col-md-5">
+      <!-- main_panel is empty until the answer arrives -->
+      <div class="col-md-5" v-if="main_panel._source">
               <div class="card1">
                          <img :src="main_panel._source.thumbnail" alt="Avatar" style="width:100%">
 
@@ -34,7 +36,7 @@
              </div>
         </div>
 
-<a target="_blank" href="https://www.amazon.com/gp/product/0804139296/ref=as_li_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=0804139296&linkCode=as2&tag=paulngouchet-20&linkId=906139b826dd8358cc6b290a3e21e0ab"> <img src="http://157.230.159.18:3001/images/amazon.jpg"  width="10%" height="10%"></a>
+<a target="_blank" href="https://www.amazon.com/gp/product/0804139296/ref=as_li_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=0804139296&linkCode=as2&tag=paulngouchet-20&linkId=906139b826dd8358cc6b290a3e21e0ab"> <img src="/images/amazon.jpg"  width="10%" height="10%"></a>
   </div>
     <div class="row">
         <div class="col-md-3" v-for="result in results">
@@ -51,41 +53,39 @@
         </div>
     </div>
 </div>
-<script src="https://unpkg.com/axios/dist/axios.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vue"></script>
+<!-- Fixed version, and the browser refuses the file when it is changed -->
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.48/dist/vue.global.prod.js" integrity="sha384-MEKlxmyEkre22xYo0/89HAPNUXQBZzPuW+vG+2gDdv9wGGt0pIVOINMTvMcZBCuy" crossorigin="anonymous"></script>
 
 <script>
-    var app = new Vue({
-        el: '#app',
-        data: {
+    var app = Vue.createApp({
+        data: () => ({
             message: 'Hello Vue!',
             results: [],
             query: '',
-            main_panel:[]
-        },
+            main_panel:{}
+        }),
         methods: {
             search: function() {
-                axios.get("http://157.230.159.18:3001/search?q=" + this.query)
-                    .then(response => {
-                      this.main_panel = response.data[0]
-                      response.data.shift()
-                        this.results = response.data
+                // params encodes the text, a & or # was cutting the search
+                fetch("/search?" + new URLSearchParams({ q: this.query }))
+                    .then(response => response.json())
+                    .then(books => {
+                      this.main_panel = books[0] || {}
+                      this.results = books.slice(1)
                     })
             },
 
             openBook: function (description) {
-              var url = "http://157.230.159.18:3001/v2?color=" + description
+              var url = "/v2?color=" + encodeURIComponent(description)
              window.location.href = url
        },
        home: function () {
-         var url = "http://157.230.159.18:3001/"
+         var url = "/"
         window.location.href = url
   },
             new_book: function() {
-                axios.get("http://157.230.159.18:3001/current")
-                .then(response => {
-                    this.query = response.data;
-                })
+                // The book is in the url of this page, no need to ask the server
+                this.query = new URLSearchParams(window.location.search).get('color') || ''
             },
         },
         created: function(){
@@ -97,7 +97,7 @@
             }
         }
 
-    })
+    }).mount('#app')
 </script>
 <style>
 
